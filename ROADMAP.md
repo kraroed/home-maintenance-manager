@@ -74,6 +74,7 @@ These capabilities are present in the published implementation:
 - [x] Run Home Assistant/Hassfest and HACS validation for the integration.
 - [ ] Move integration CI to current Node 24-compatible GitHub Actions runners (PR #58).
 - [x] Run JavaScript syntax, card regression, and HACS dashboard validation for the card.
+- [ ] Move card CI to current Node 24-compatible GitHub Actions runners (PR #23).
 - [ ] Document the tested Home Assistant version range and minimum compatible integration/card pair.
 - [ ] Document backup recovery and upgrade procedures in phone-friendly steps.
 - [ ] Reconcile stale development branches after confirming their changes are already represented or intentionally abandoned.
@@ -88,7 +89,7 @@ These capabilities are present in the published implementation:
 - [ ] Complete real Home Assistant installation, upgrade, restart, backup/restore, and mobile interaction checks.
 - [ ] Publish independent release candidates for the integration and card.
 - [ ] Validate the release candidates through HACS Marketplace installation.
-- [ ] Publish integration 1.0.0 and a compatible card 1.0-or-later release only after explicit maintainer approval.
+- [ ] Publish integration 1.0.0 and a compatible card release only after explicit maintainer approval.
 
 ## Release acceptance criteria
 
