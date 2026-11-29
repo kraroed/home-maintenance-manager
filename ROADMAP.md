@@ -49,6 +49,7 @@ These capabilities are present in the published implementation:
 
 - [x] Preserve scroll positions for scrollable ancestors and the document viewport during card rerenders.
 - [x] Cover scroll restoration across a Home Assistant shadow-root boundary.
+- [x] Preserve focus and caret selection in task/history search fields during Home Assistant state updates.
 - [ ] Verify fast scrolling on a real iPhone with normal Home Assistant state updates.
 - [ ] Verify task-list and history-list behavior with large datasets.
 - [ ] Verify focus, selection, and keyboard/date-picker stability during state updates.
