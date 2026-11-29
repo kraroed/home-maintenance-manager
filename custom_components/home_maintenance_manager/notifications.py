@@ -1,12 +1,16 @@
 """Notification scheduling and actionable reminders for Home Maintenance Manager."""
 
+import asyncio
 from datetime import timedelta
+import logging
 
 from homeassistant.components import persistent_notification
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
 
 NOTIFICATION_ID = f"{DOMAIN}_summary"
 ACTION_PREFIX = "HMM"
@@ -42,27 +46,48 @@ async def async_setup_notifications(hass, entry, manager, coordinator=None):
     summary_time = options.get("daily_summary_time", "08:00")
     entry_id = getattr(entry, "entry_id", None)
 
-    async def send_message(title, message, notification_id=None, data=None):
-        if notify_target:
-            # The configured value is the notify service name, such as
-            # notify.mobile_app_your_phone. Call that service directly so
-            # mobile-app action payloads are delivered to the intended device.
-            notify_service = notify_target.removeprefix("notify.")
-            service_data = {
-                "message": message,
-                "title": title,
-            }
-            if data:
-                service_data["data"] = data
-            await hass.services.async_call(
-                "notify", notify_service, service_data, blocking=True
-            )
-        else:
-            persistent_notification.async_create(
-                hass, message, title, notification_id=notification_id
-            )
+    last_delivery_error = None
 
-    async def check_notifications(now=None):
+    async def send_message(title, message, notification_id=None, data=None):
+        nonlocal last_delivery_error
+        try:
+            if notify_target:
+                # The configured value is the notify service name, such as
+                # notify.mobile_app_your_phone. Call that service directly so
+                # mobile-app action payloads are delivered to the intended device.
+                notify_service = notify_target.removeprefix("notify.")
+                service_data = {
+                    "message": message,
+                    "title": title,
+                }
+                if data:
+                    service_data["data"] = data
+                await hass.services.async_call(
+                    "notify", notify_service, service_data, blocking=True
+                )
+            else:
+                persistent_notification.async_create(
+                    hass, message, title, notification_id=notification_id
+                )
+        except Exception as err:
+            # A temporarily unavailable notification target must not prevent
+            # the config entry from loading. Leave its delivery marker unset so
+            # the next scheduled check can retry the reminder. Avoid repeating
+            # the same warning on every one-minute check.
+            error_key = (type(err), str(err))
+            if error_key != last_delivery_error:
+                _LOGGER.warning(
+                    "Unable to deliver Home Maintenance Manager notification: %s",
+                    err,
+                )
+                last_delivery_error = error_key
+            return False
+        if last_delivery_error is not None:
+            _LOGGER.info("Home Maintenance Manager notification delivery recovered")
+            last_delivery_error = None
+        return True
+
+    async def _check_notifications(now=None):
         now = dt_util.now()
         today = now.date()
         state = manager.data.setdefault(
@@ -139,11 +164,13 @@ async def async_setup_notifications(hass, entry, manager, coordinator=None):
                 equipment_names = _equipment_names(task, equipment)
                 if equipment_names:
                     message += "\nEquipment: " + ", ".join(equipment_names)
-                await send_message(
+                delivered = await send_message(
                     "Home maintenance reminder",
                     message,
                     data=action_data,
                 )
+                if not delivered:
+                    continue
                 individual_state[due_key] = now.isoformat()
                 await manager.async_save()
 
@@ -198,13 +225,23 @@ async def async_setup_notifications(hass, entry, manager, coordinator=None):
                         message = "\n".join(lines)
                     else:
                         message = "There are no maintenance tasks due or coming due in the reminder window."
-                    await send_message(
+                    delivered = await send_message(
                         "Daily home maintenance summary",
                         message,
                         NOTIFICATION_ID,
                     )
-                    state["summary_date"] = summary_date
-                    await manager.async_save()
+                    if delivered:
+                        state["summary_date"] = summary_date
+                        await manager.async_save()
+
+    check_lock = asyncio.Lock()
+
+    async def check_notifications(now=None):
+        # Skip overlapping interval ticks instead of queuing duplicate sends.
+        if check_lock.locked():
+            return
+        async with check_lock:
+            await _check_notifications(now)
 
     async def handle_mobile_action(event):
         """Apply actions sent by a Home Assistant mobile app notification."""

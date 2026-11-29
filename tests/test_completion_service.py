@@ -58,13 +58,15 @@ async def test_complete_task_service_rejects_removed_tracking_fields(hass):
     hass.data[DOMAIN] = {"property-one": entry_data}
     await async_setup_completion_service(hass)
 
-    with pytest.raises(vol.Invalid, match="extra keys not allowed"):
+    with pytest.raises(vol.Invalid) as err:
         await hass.services.async_call(
             DOMAIN,
             SERVICE_COMPLETE_TASK,
             {"task_id": "clean_gutters", "attachments": "/local/receipt.jpg"},
             blocking=True,
         )
+    # Voluptuous wording varies between supported Home Assistant releases.
+    assert "attachments" in str(err.value)
 
     entry_data["manager"].async_complete_task.assert_not_awaited()
     entry_data["coordinator"].async_request_refresh.assert_not_awaited()
