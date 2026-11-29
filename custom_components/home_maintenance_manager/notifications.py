@@ -46,7 +46,10 @@ async def async_setup_notifications(hass, entry, manager, coordinator=None):
     summary_time = options.get("daily_summary_time", "08:00")
     entry_id = getattr(entry, "entry_id", None)
 
+    last_delivery_error = None
+
     async def send_message(title, message, notification_id=None, data=None):
+        nonlocal last_delivery_error
         try:
             if notify_target:
                 # The configured value is the notify service name, such as
@@ -66,14 +69,22 @@ async def async_setup_notifications(hass, entry, manager, coordinator=None):
                 persistent_notification.async_create(
                     hass, message, title, notification_id=notification_id
                 )
-        except Exception:
+        except Exception as err:
             # A temporarily unavailable notification target must not prevent
             # the config entry from loading. Leave its delivery marker unset so
-            # the next scheduled check can retry the reminder.
-            _LOGGER.exception(
-                "Unable to deliver Home Maintenance Manager notification"
-            )
+            # the next scheduled check can retry the reminder. Avoid repeating
+            # the same warning on every one-minute check.
+            error_key = (type(err), str(err))
+            if error_key != last_delivery_error:
+                _LOGGER.warning(
+                    "Unable to deliver Home Maintenance Manager notification: %s",
+                    err,
+                )
+                last_delivery_error = error_key
             return False
+        if last_delivery_error is not None:
+            _LOGGER.info("Home Maintenance Manager notification delivery recovered")
+            last_delivery_error = None
         return True
 
     async def _check_notifications(now=None):
