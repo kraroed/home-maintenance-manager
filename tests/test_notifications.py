@@ -1,5 +1,6 @@
 """Regression tests for maintenance reminders and daily summaries."""
 
+import asyncio
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -457,3 +458,111 @@ async def test_reminders_include_due_date_and_associated_equipment(hass, monkeyp
     assert len(created) == 1
     assert f"due {due.isoformat()}" in created[0]
     assert "Equipment: Main furnace" in created[0]
+
+
+@pytest.mark.asyncio
+async def test_failed_mobile_delivery_does_not_block_setup_and_retries(
+    hass, monkeypatch
+):
+    """A missing notify service leaves the reminder pending for a later retry."""
+    from custom_components.home_maintenance_manager import notifications
+
+    callbacks = []
+    monkeypatch.setattr(
+        notifications,
+        "async_track_time_interval",
+        lambda hass, action, interval: callbacks.append(action) or (lambda: None),
+    )
+    notify_mock = AsyncMock(side_effect=RuntimeError("notify service unavailable"))
+    monkeypatch.setattr(type(hass.services), "async_call", notify_mock)
+    now = dt_util.now()
+    manager = SimpleNamespace(
+        data={
+            "tasks": {
+                "clean_gutters": {
+                    "task_id": "clean_gutters",
+                    "name": "Clean gutters",
+                    "enabled": True,
+                    "next_due": now.isoformat(),
+                }
+            }
+        },
+        async_save=AsyncMock(),
+    )
+    entry = SimpleNamespace(
+        entry_id="entry-retry",
+        options={
+            "individual_notifications_enabled": True,
+            "daily_summary_enabled": False,
+            "notification_target": "notify.mobile_app_missing",
+        },
+    )
+
+    cancel = await async_setup_notifications(hass, entry, manager)
+
+    assert callable(cancel)
+    due_key = f"clean_gutters:{manager.data['tasks']['clean_gutters']['next_due']}"
+    assert due_key not in manager.data["notification_state"]["individual"]
+    assert manager.async_save.await_count == 0
+
+    notify_mock.side_effect = None
+    await callbacks[0]()
+
+    assert notify_mock.await_count == 2
+    assert due_key in manager.data["notification_state"]["individual"]
+    manager.async_save.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_overlapping_notification_checks_do_not_send_duplicate_reminders(
+    hass, monkeypatch
+):
+    """A slow notify call cannot race another interval into duplicate delivery."""
+    from custom_components.home_maintenance_manager import notifications
+
+    callbacks = []
+    monkeypatch.setattr(
+        notifications,
+        "async_track_time_interval",
+        lambda hass, action, interval: callbacks.append(action) or (lambda: None),
+    )
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def slow_notify(domain, service, service_data, blocking=False):
+        started.set()
+        await release.wait()
+
+    notify_mock = AsyncMock(side_effect=slow_notify)
+    monkeypatch.setattr(type(hass.services), "async_call", notify_mock)
+    now = dt_util.now()
+    task = {
+        "task_id": "clean_gutters",
+        "name": "Clean gutters",
+        "enabled": True,
+        "next_due": (now + timedelta(days=30)).isoformat(),
+    }
+    manager = SimpleNamespace(
+        data={"tasks": {"clean_gutters": task}},
+        async_save=AsyncMock(),
+    )
+    entry = SimpleNamespace(
+        entry_id="entry-concurrent",
+        options={
+            "individual_notifications_enabled": True,
+            "daily_summary_enabled": False,
+            "notification_target": "notify.mobile_app_household",
+        },
+    )
+
+    await async_setup_notifications(hass, entry, manager)
+    task["next_due"] = dt_util.now().isoformat()
+
+    first_check = asyncio.create_task(callbacks[0]())
+    await started.wait()
+    await callbacks[0]()
+    release.set()
+    await first_check
+
+    assert notify_mock.await_count == 1
+    assert len(manager.data["notification_state"]["individual"]) == 1
