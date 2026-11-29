@@ -4,6 +4,10 @@ A Home Assistant custom integration for planning, tracking, and recording recurr
 
 > **Release status:** The integration is published through GitHub releases and can be installed with HACS as a custom repository.
 
+## Production readiness roadmap
+
+See [ROADMAP.md](ROADMAP.md) for the coordinated integration and Lovelace card 1.0 readiness milestones and release acceptance criteria.
+
 ## Current capabilities
 
 - A built-in library of suggested maintenance tasks, enabled individually.
