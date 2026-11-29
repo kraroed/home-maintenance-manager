@@ -32,24 +32,24 @@ These capabilities are present in the published implementation:
 
 **Status: In progress**
 
-- [x] Add regression coverage for failed mobile-notification delivery and retry.
-- [x] Prevent overlapping reminder checks from sending duplicate reminders.
-- [x] Declare the integration as config-entry-only for Home Assistant validation.
-- [x] Upgrade the integration brand icon to the required 256 × 256 dimensions.
+- [ ] Add regression coverage for failed mobile-notification delivery and retry (PR #58).
+- [ ] Prevent overlapping reminder checks from sending duplicate reminders (PR #58).
+- [ ] Declare the integration as config-entry-only for Home Assistant validation (PR #58).
+- [ ] Upgrade the integration brand icon to the required 256 × 256 dimensions (PR #58).
 - [ ] Exercise notification delivery against a real mobile app target and an unavailable target.
 - [ ] Verify backup creation under interrupted/failed writes and confirm the previous valid backup remains usable.
 - [ ] Verify restore failure boundaries, pre-restore recovery, and restart persistence.
 - [ ] Verify storage/config migrations from supported earlier releases.
-- [x] Align CI with the official version-matched `pytest-homeassistant` package, Python 3.14.2, and Home Assistant 2026.11.2.
+- [ ] Align CI with the official version-matched `pytest-homeassistant` package, Python 3.14.2, and Home Assistant 2026.11.2 (PR #58).
 - [ ] Complete and verify the final CI run on Home Assistant 2026.11.2.
 
 ### B. Card interaction stability
 
 **Status: In progress**
 
-- [x] Preserve scroll positions for scrollable ancestors and the document viewport during card rerenders.
-- [x] Cover scroll restoration across a Home Assistant shadow-root boundary.
-- [x] Preserve focus and caret selection in task/history search fields during Home Assistant state updates.
+- [ ] Preserve scroll positions for scrollable ancestors and the document viewport during card rerenders (PR #23).
+- [ ] Cover scroll restoration across a Home Assistant shadow-root boundary (PR #23).
+- [ ] Preserve focus and caret selection in task/history search fields during Home Assistant state updates (PR #23).
 - [ ] Verify fast scrolling on a real iPhone with normal Home Assistant state updates.
 - [ ] Verify task-list and history-list behavior with large datasets.
 - [ ] Verify focus, selection, and keyboard/date-picker stability during state updates.
@@ -72,7 +72,7 @@ These capabilities are present in the published implementation:
 
 - [x] Keep integration and card releases independently versioned.
 - [x] Run Home Assistant/Hassfest and HACS validation for the integration.
-- [x] Move integration CI to current Node 24-compatible GitHub Actions runners.
+- [ ] Move integration CI to current Node 24-compatible GitHub Actions runners (PR #58).
 - [x] Run JavaScript syntax, card regression, and HACS dashboard validation for the card.
 - [ ] Document the tested Home Assistant version range and minimum compatible integration/card pair.
 - [ ] Document backup recovery and upgrade procedures in phone-friendly steps.
