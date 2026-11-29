@@ -40,7 +40,8 @@ These capabilities are present in the published implementation:
 - [ ] Verify backup creation under interrupted/failed writes and confirm the previous valid backup remains usable.
 - [ ] Verify restore failure boundaries, pre-restore recovery, and restart persistence.
 - [ ] Verify storage/config migrations from supported earlier releases.
-- [ ] Validate the integration against the current supported Home Assistant Core release.
+- [x] Align CI with the official version-matched `pytest-homeassistant` package, Python 3.14.2, and Home Assistant 2026.11.2.
+- [ ] Complete and verify the final CI run on Home Assistant 2026.11.2.
 
 ### B. Card interaction stability
 
@@ -70,6 +71,7 @@ These capabilities are present in the published implementation:
 
 - [x] Keep integration and card releases independently versioned.
 - [x] Run Home Assistant/Hassfest and HACS validation for the integration.
+- [x] Move integration CI to current Node 24-compatible GitHub Actions runners.
 - [x] Run JavaScript syntax, card regression, and HACS dashboard validation for the card.
 - [ ] Document the tested Home Assistant version range and minimum compatible integration/card pair.
 - [ ] Document backup recovery and upgrade procedures in phone-friendly steps.
