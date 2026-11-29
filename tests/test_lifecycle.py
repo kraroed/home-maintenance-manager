@@ -4,7 +4,7 @@ import pytest
 from unittest.mock import Mock
 
 from homeassistant.config_entries import ConfigEntryState
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.home_maintenance_manager.const import (
     CONF_ENABLED_TASK_IDS,
